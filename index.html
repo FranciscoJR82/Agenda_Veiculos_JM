@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gestão Operacional de Frota & Agenda - JM Operações</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Phosphor Icons -->
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   <style>
     @media print {
@@ -60,7 +58,6 @@
     <!-- BLOCO FIXO SUPERIOR -->
     <div class="painel-fixo-total border-b border-slate-300">
       
-      <!-- 1. Banner -->
       <div class="w-full bg-slate-950 overflow-hidden flex justify-center border-b border-slate-800">
         <img 
           src="banner_jm.jpg" 
@@ -71,11 +68,10 @@
         />
       </div>
 
-      <!-- 2. Barra de Navegação e Filtros -->
       <header class="bg-slate-900 text-white shadow-md">
         <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex items-center gap-2">
-            <span id="badgeConexao" class="text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-900/50 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 cursor-pointer" onclick="carregarDadosDoGoogleSheets()" title="Clique para reconectar">
+            <span id="badgeConexao" class="text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-900/50 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 cursor-pointer" onclick="carregarDadosDoGoogleSheets()" title="Clique para sincronizar">
               <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Sincronizando...
             </span>
           </div>
@@ -131,7 +127,6 @@
         </div>
       </header>
 
-      <!-- 3. Cards de KPIs e Abas -->
       <div class="px-4 pt-2.5 pb-2 space-y-2">
         <div id="gridKPIs" class="grid grid-cols-2 md:grid-cols-5 gap-2.5">
           <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
@@ -307,7 +302,7 @@
                 <option value="Semanal">Semanal</option>
                 <option value="Mensal">Mensal</option>
                 <option value="Bimestral">Bimestral</option>
-                <option value="Bimestral">Trimestral</option>
+                <option value="Trimestral">Trimestral</option>
                 <option value="Semestral">Semestral</option>
                 <option value="Anual">Anual</option>
                 <option value="Sazonal">Sazonal</option>
@@ -423,8 +418,8 @@
               <option value="Semestral">Semestral</option>
               <option value="Anual">Anual</option>
               <option value="Sazonal">Sazonal</option>
-              <option value="Contrato" class="font-bold">Contrato</option>
-              <option value="Emergência" class="font-bold text-red-600">Emergência</option>
+              <option value="Contrato" class="font-bold">Contrato (Negrito)</option>
+              <option value="Emergência" class="font-bold text-red-600">Emergência (Vermelho)</option>
             </select>
           </div>
         </div>
@@ -473,6 +468,7 @@
     let abaAtual = "lista";
     let ordenacaoGeral = { campo: "data", desc: true };
     let chaveEdicaoAtual = null;
+    let bloqueioExclusao = new Set(); // Impede retorno de itens excluídos recentemente
 
     window.addEventListener("DOMContentLoaded", () => {
       recuperarCacheLocal();
@@ -487,7 +483,10 @@
       carregarDadosDoGoogleSheets();
     });
 
-    // FORMATAÇÃO DE MOEDA SEM MULTIPLICAR CENTAVOS
+    function gerarChaveRegistro(s) {
+      return `${(s.data || "").trim()}|${(s.hora || "").trim()}|${(s.veiculo || "").trim()}|${(s.cliente || "").trim().toUpperCase()}`;
+    }
+
     function formatarMoedaTabela(val) {
       if (val === null || val === undefined || val === "" || val === "-") return "-";
       if (typeof val === "number") {
@@ -519,7 +518,6 @@
       return isNaN(n) ? 0 : n;
     }
 
-    // FREQUÊNCIA 100% INDEPENDENTE (NÃO LÊ OBS)
     function renderizarBadgeFrequencia(freq) {
       const f = (freq || "").trim();
       if (!f) return `<span class="text-slate-400 text-[11px]">—</span>`;
@@ -580,16 +578,37 @@
       renderizarHistoricoGeral();
     }
 
+    // ENVIO DIRETO AO APPS SCRIPT COM RESPOSTA IMEDIATA (SEM DELAY DESNECESSÁRIO)
+    async function enviarParaSheets(payload) {
+      const badge = document.getElementById("badgeConexao");
+      badge.className = "text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-900/50 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 cursor-pointer";
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Gravando...`;
+
+      try {
+        const res = await fetch(URL_APPS_SCRIPT, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        await carregarDadosDoGoogleSheets();
+        return json;
+      } catch (err) {
+        // Fallback caso o navegador bloqueie leitura de redirect CORS
+        await carregarDadosDoGoogleSheets();
+      }
+    }
+
     async function carregarDadosDoGoogleSheets() {
       const badge = document.getElementById("badgeConexao");
       badge.className = "text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-900/50 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 cursor-pointer";
       badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Sincronizando...`;
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
 
       try {
-        const res = await fetch(URL_APPS_SCRIPT + "?t=" + new Date().getTime(), { signal: controller.signal });
+        const res = await fetch(URL_APPS_SCRIPT + "?t=" + Date.now(), { signal: controller.signal });
         clearTimeout(timeoutId);
 
         const json = await res.json();
@@ -599,7 +618,9 @@
           baseServicos = json.servicos || [];
           baseMotoristas = json.motoristas || [];
           baseAjudantes = json.ajudantes || [];
-          agendamentos = json.data || [];
+          
+          // Filtra qualquer item recém-excluído que ainda esteja em trânsito
+          agendamentos = (json.data || []).filter(item => !bloqueioExclusao.has(gerarChaveRegistro(item)));
 
           localStorage.setItem("cache_veiculos", JSON.stringify(baseVeiculos));
           localStorage.setItem("cache_servicos", JSON.stringify(baseServicos));
@@ -610,13 +631,13 @@
           popularSelects();
           popularFiltrosColunas();
           badge.className = "text-xs px-2.5 py-1 rounded-full font-semibold bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 cursor-pointer";
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Conectado (${agendamentos.length} ordens)`;
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online (${agendamentos.length} ordens)`;
           renderizarTudo();
         }
       } catch (err) {
         recuperarCacheLocal();
         badge.className = "text-xs px-2.5 py-1 rounded-full font-semibold bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1.5 cursor-pointer";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Modo Local (${agendamentos.length} ordens)`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> Local (${agendamentos.length} ordens)`;
       }
     }
 
@@ -1012,16 +1033,7 @@
       localStorage.setItem("cache_agenda", JSON.stringify(agendamentos));
       renderizarTudo();
 
-      try {
-        await fetch(URL_APPS_SCRIPT, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ action: "atualizarStatus", linha: s.linha || "", chaveOriginal: chave, status: novoStatus })
-        });
-      } catch (e) {
-        console.error("Erro ao sincronizar status:", e);
-      }
+      await enviarParaSheets({ action: "atualizarStatus", linha: s.linha || "", chaveOriginal: chave, status: novoStatus });
     }
 
     function alterarStatusVeiculo(placa, valor) {
@@ -1058,7 +1070,7 @@
       e.preventDefault();
       const btnSalvar = document.getElementById("btnSalvarModal");
       btnSalvar.disabled = true;
-      btnSalvar.innerText = "Gravando na Planilha...";
+      btnSalvar.innerText = "Gravando...";
 
       const servicoId = document.getElementById("servicoId").value;
       const servicoLinha = document.getElementById("servicoLinha").value;
@@ -1097,24 +1109,14 @@
       renderizarTudo();
       fecharModalServico();
 
-      try {
-        const payload = isEdicao 
-          ? { action: "editar", linha: servicoLinha, chaveOriginal: chaveEdicaoAtual, data: dadosServico }
-          : { action: "adicionar", data: dadosServico };
-
-        await fetch(URL_APPS_SCRIPT, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify(payload)
-        });
-        setTimeout(carregarDadosDoGoogleSheets, 1500);
-      } catch (err) {
-        console.error("Erro ao enviar ao Sheets:", err);
-      }
-
       btnSalvar.disabled = false;
       btnSalvar.innerText = "Salvar no Google Sheets";
+
+      const payload = isEdicao 
+        ? { action: "editar", linha: servicoLinha, chaveOriginal: chaveEdicaoAtual, data: dadosServico }
+        : { action: "adicionar", data: dadosServico };
+
+      await enviarParaSheets(payload);
     }
 
     async function excluirServico(id) {
@@ -1124,24 +1126,19 @@
       if (!confirm(`Deseja realmente excluir o agendamento de "${s.cliente}"?`)) return;
 
       const chave = { data: s.data, hora: s.hora, veiculo: s.veiculo, cliente: s.cliente };
+      const chaveStr = gerarChaveRegistro(s);
       const linha = s.linha || "";
+
+      // Bloqueia temporariamente essa chave para evitar retorno por cache
+      bloqueioExclusao.add(chaveStr);
+      setTimeout(() => bloqueioExclusao.delete(chaveStr), 15000);
 
       // Remove imediatamente da tela e do cache local
       agendamentos = agendamentos.filter(item => item.id !== id);
       localStorage.setItem("cache_agenda", JSON.stringify(agendamentos));
       renderizarTudo();
 
-      try {
-        await fetch(URL_APPS_SCRIPT, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ action: "excluir", linha: linha, chaveOriginal: chave })
-        });
-        setTimeout(carregarDadosDoGoogleSheets, 1500);
-      } catch (err) {
-        console.error("Erro ao excluir do Sheets:", err);
-      }
+      await enviarParaSheets({ action: "excluir", linha: linha, chaveOriginal: chave });
     }
   </script>
 </body>
