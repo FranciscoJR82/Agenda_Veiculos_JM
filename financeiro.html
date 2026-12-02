@@ -22,6 +22,19 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
+    .layout-centralizado {
+      max-width: 1440px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .painel-fixo-total {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.7);
+    }
+
     /* Efeito Glassmorphism Dark Mode */
     .glass-card {
       background: rgba(13, 20, 36, 0.75);
@@ -57,264 +70,272 @@
 </head>
 <body class="text-slate-100 min-h-screen selection:bg-cyan-500 selection:text-black">
 
-  <!-- BANNER IDENTIDADE VISUAL -->
-  <div class="w-full bg-black/90 border-b border-cyan-950/60 overflow-hidden flex justify-center shadow-2xl">
-    <img 
-      src="banner_jm.jpg" 
-      alt="JM Ambiental" 
-      class="w-full max-w-7xl h-auto block select-none max-h-40 object-cover object-bottom"
-      onerror="this.style.display='none'"
-    />
-  </div>
+  <div class="layout-centralizado bg-[#070b14] shadow-2xl min-h-screen flex flex-col border-x border-slate-800/60">
 
-  <!-- NAVEGAÇÃO E FILTROS SUPERIORES -->
-  <header class="sticky top-0 z-30 bg-[#090d1a]/95 backdrop-blur-xl border-b border-slate-800/80 px-4 py-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <!-- BLOCO SUPERIOR FIXO (IDÊNTICO AO PAINEL AGENDA FROTA) -->
+    <div class="painel-fixo-total border-b border-slate-800/90">
       
-      <!-- Título e Badge -->
-      <div class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg glow-cyan">
-          <i class="ph ph-chart-line-up text-xl font-bold"></i>
-        </div>
-        <div>
-          <h1 class="text-base md:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            Financeiro & Faturamento
-            <span class="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">Analytics</span>
-          </h1>
-          <p class="text-xs text-slate-400">Desempenho Operacional • JM Ambiental</p>
-        </div>
+      <!-- 1. BANNER IDENTIDADE VISUAL SEM CORTES -->
+      <div class="w-full bg-slate-950 overflow-hidden flex justify-center border-b border-slate-800">
+        <img 
+          src="banner_jm.jpg" 
+          alt="JM Ambiental - Gestão de Frota e Agenda" 
+          class="w-full h-auto block select-none"
+          style="max-width: 100%; height: auto; display: block;"
+          onerror="this.style.display='none'"
+        />
       </div>
 
-      <!-- Filtros e Ações -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <!-- Status de Conexão -->
-        <span id="badgeStatus" class="text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-cyan-950/40 text-cyan-300 border border-cyan-800/40 flex items-center gap-1.5 cursor-pointer" onclick="carregarDados()" title="Clique para sincronizar">
-          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> Sincronizando...
-        </span>
-
-        <!-- Seletor de Período (Mês e Ano) -->
-        <div class="flex items-center bg-slate-900/90 rounded-xl p-1 border border-slate-800 shadow-inner gap-1">
-          <i class="ph ph-funnel text-slate-400 pl-1.5 text-sm"></i>
-          
-          <select id="filtroMes" onchange="renderizarDashboard()" class="bg-transparent text-white text-xs font-semibold rounded px-2 py-1 focus:outline-none cursor-pointer">
-            <option value="todos" class="bg-slate-900">Ano Completo</option>
-            <option value="01" class="bg-slate-900">Janeiro</option>
-            <option value="02" class="bg-slate-900">Fevereiro</option>
-            <option value="03" class="bg-slate-900">Março</option>
-            <option value="04" class="bg-slate-900">Abril</option>
-            <option value="05" class="bg-slate-900">Maio</option>
-            <option value="06" class="bg-slate-900">Junho</option>
-            <option value="07" class="bg-slate-900">Julho</option>
-            <option value="08" class="bg-slate-900">Agosto</option>
-            <option value="09" class="bg-slate-900">Setembro</option>
-            <option value="10" class="bg-slate-900">Outubro</option>
-            <option value="11" class="bg-slate-900">Novembro</option>
-            <option value="12" class="bg-slate-900">Dezembro</option>
-          </select>
-
-          <select id="filtroAno" onchange="renderizarDashboard()" class="bg-transparent text-cyan-400 text-xs font-bold rounded px-2 py-1 focus:outline-none cursor-pointer">
-            <option value="2026" class="bg-slate-900">2026</option>
-            <option value="2027" class="bg-slate-900">2027</option>
-            <option value="2028" class="bg-slate-900">2028</option>
-          </select>
-        </div>
-
-        <button onclick="carregarDados()" class="bg-slate-900 hover:bg-slate-800 text-slate-300 p-2 rounded-xl border border-slate-800 transition" title="Recarregar Dados">
-          <i class="ph ph-arrows-clockwise text-base"></i>
-        </button>
-
-        <a href="index.html" class="bg-slate-900 hover:bg-slate-800 text-cyan-400 hover:text-cyan-300 px-3 py-1.5 rounded-xl border border-cyan-800/40 text-xs font-semibold flex items-center gap-1.5 transition">
-          <i class="ph ph-calendar-check text-base"></i>
-          <span>Agenda Frota</span>
-        </a>
-      </div>
-
-    </div>
-  </header>
-
-  <!-- CORPO PRINCIPAL -->
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-
-    <!-- CARD PRINCIPAL: DESEMPENHO OPERACIONAL (FINALIZADOS) VS META -->
-    <section class="glass-card rounded-2xl p-5 border border-cyan-500/20 relative overflow-hidden">
-      <div class="absolute -right-20 -top-20 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="relative z-10 space-y-4">
+      <!-- 2. BARRA DE NAVEGAÇÃO E FILTROS SUPERIORES -->
+      <header class="bg-[#090d1a]/95 backdrop-blur-xl px-4 py-2.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-              <i class="ph ph-target text-base"></i> Desempenho Operacional (Serviços Finalizados)
-            </span>
-            <div class="flex items-baseline gap-2 mt-1">
-              <h2 id="valorFaturadoTotal" class="text-2xl md:text-4xl font-extrabold text-white font-mono-num tracking-tight">R$ 0,00</h2>
-              <span id="badgeQtdFinalizados" class="text-xs md:text-sm text-slate-400 font-medium">(0 serviços concluídos)</span>
+          
+          <!-- Título e Badge -->
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg glow-cyan">
+              <i class="ph ph-chart-line-up text-lg font-bold"></i>
+            </div>
+            <div>
+              <h1 class="text-sm md:text-base font-bold tracking-tight text-white flex items-center gap-2">
+                Financeiro & Faturamento
+                <span class="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">Analytics</span>
+              </h1>
+              <p class="text-[11px] text-slate-400">Desempenho Operacional • JM Ambiental</p>
             </div>
           </div>
 
-          <div class="text-right">
-            <span class="text-xs text-slate-400">Meta Estabelecida</span>
-            <p id="valorMetaDisplay" class="text-lg md:text-2xl font-bold text-slate-200 font-mono-num">R$ 350.000,00</p>
-            <span id="badgeDiferencaMeta" class="text-[11px] font-semibold text-slate-400">Faltam R$ 350.000,00</span>
+          <!-- Filtros e Ações -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Status de Conexão -->
+            <span id="badgeStatus" class="text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-cyan-950/40 text-cyan-300 border border-cyan-800/40 flex items-center gap-1.5 cursor-pointer" onclick="carregarDados()" title="Clique para sincronizar">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> Sincronizando...
+            </span>
+
+            <!-- Seletor de Período (Mês e Ano) -->
+            <div class="flex items-center bg-slate-900/90 rounded-xl p-1 border border-slate-800 shadow-inner gap-1">
+              <i class="ph ph-funnel text-slate-400 pl-1.5 text-sm"></i>
+              
+              <select id="filtroMes" onchange="renderizarDashboard()" class="bg-transparent text-white text-xs font-semibold rounded px-2 py-1 focus:outline-none cursor-pointer">
+                <option value="todos" class="bg-slate-900">Ano Completo</option>
+                <option value="01" class="bg-slate-900">Janeiro</option>
+                <option value="02" class="bg-slate-900">Fevereiro</option>
+                <option value="03" class="bg-slate-900">Março</option>
+                <option value="04" class="bg-slate-900">Abril</option>
+                <option value="05" class="bg-slate-900">Maio</option>
+                <option value="06" class="bg-slate-900">Junho</option>
+                <option value="07" class="bg-slate-900">Julho</option>
+                <option value="08" class="bg-slate-900">Agosto</option>
+                <option value="09" class="bg-slate-900">Setembro</option>
+                <option value="10" class="bg-slate-900">Outubro</option>
+                <option value="11" class="bg-slate-900">Novembro</option>
+                <option value="12" class="bg-slate-900">Dezembro</option>
+              </select>
+
+              <select id="filtroAno" onchange="renderizarDashboard()" class="bg-transparent text-cyan-400 text-xs font-bold rounded px-2 py-1 focus:outline-none cursor-pointer">
+                <option value="2026" class="bg-slate-900">2026</option>
+                <option value="2027" class="bg-slate-900">2027</option>
+                <option value="2028" class="bg-slate-900">2028</option>
+              </select>
+            </div>
+
+            <button onclick="carregarDados()" class="bg-slate-900 hover:bg-slate-800 text-slate-300 p-2 rounded-xl border border-slate-800 transition" title="Recarregar Dados">
+              <i class="ph ph-arrows-clockwise text-base"></i>
+            </button>
+
+            <a href="index.html" class="bg-slate-900 hover:bg-slate-800 text-cyan-400 hover:text-cyan-300 px-3 py-1.5 rounded-xl border border-cyan-800/40 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i class="ph ph-calendar-check text-base"></i>
+              <span>Agenda Frota</span>
+            </a>
+          </div>
+
+        </div>
+      </header>
+    </div>
+
+    <!-- CORPO PRINCIPAL -->
+    <main class="px-4 py-6 space-y-6 flex-1">
+
+      <!-- CARD PRINCIPAL: DESEMPENHO OPERACIONAL (FINALIZADOS) VS META -->
+      <section class="glass-card rounded-2xl p-5 border border-cyan-500/20 relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                <i class="ph ph-target text-base"></i> Desempenho Operacional (Serviços Finalizados)
+              </span>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="valorFaturadoTotal" class="text-2xl md:text-4xl font-extrabold text-white font-mono-num tracking-tight">R$ 0,00</h2>
+                <span id="badgeQtdFinalizados" class="text-xs md:text-sm text-slate-400 font-medium">(0 serviços concluídos)</span>
+              </div>
+            </div>
+
+            <div class="text-right">
+              <span class="text-xs text-slate-400">Meta Estabelecida</span>
+              <p id="valorMetaDisplay" class="text-lg md:text-2xl font-bold text-slate-200 font-mono-num">R$ 350.000,00</p>
+              <span id="badgeDiferencaMeta" class="text-[11px] font-semibold text-slate-400">Faltam R$ 350.000,00</span>
+            </div>
+          </div>
+
+          <!-- Barra de Progresso Neon -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center text-xs font-mono-num">
+              <span class="text-slate-400">Atingimento da Meta</span>
+              <span id="porcentagemMetaTexto" class="text-cyan-400 font-bold text-sm">0.0%</span>
+            </div>
+            <div class="w-full bg-slate-900/90 rounded-full h-3 p-0.5 border border-slate-800 overflow-hidden">
+              <div id="barraProgressoMeta" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-blue-500 to-emerald-400 transition-all duration-700 shadow-sm" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARDS DE METAS E KPIS INTERATIVOS -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Pipeline em Aberto -->
+        <div class="glass-card rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase font-bold text-amber-400 tracking-wider">Pipeline em Aberto</span>
+            <div class="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <i class="ph ph-hourglass-high text-lg"></i>
+            </div>
+          </div>
+          <h3 id="kpiPipelineAberto" class="text-xl md:text-2xl font-bold font-mono-num text-white mt-2">R$ 0,00</h3>
+          <p id="kpiQtdAberto" class="text-xs text-slate-400 mt-1">0 ordens agendadas / em rota</p>
+        </div>
+
+        <!-- Ticket Médio - Resíduo -->
+        <div class="glass-card rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase font-bold text-amber-300 tracking-wider">Ticket Médio • Resíduo</span>
+            <div class="p-2 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20">
+              <i class="ph ph-drop text-lg"></i>
+            </div>
+          </div>
+          <h3 id="kpiTicketResiduo" class="text-xl md:text-2xl font-bold font-mono-num text-white mt-2">R$ 0,00</h3>
+          <p id="kpiQtdResiduo" class="text-xs text-slate-400 mt-1">0 finalizados</p>
+        </div>
+
+        <!-- Ticket Médio - Água Potável -->
+        <div class="glass-card rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase font-bold text-cyan-400 tracking-wider">Ticket Médio • Água</span>
+            <div class="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+              <i class="ph ph-waves text-lg"></i>
+            </div>
+          </div>
+          <h3 id="kpiTicketAgua" class="text-xl md:text-2xl font-bold font-mono-num text-white mt-2">R$ 0,00</h3>
+          <p id="kpiQtdAgua" class="text-xs text-slate-400 mt-1">0 finalizados</p>
+        </div>
+
+        <!-- Cancelados / Perda -->
+        <div class="glass-card rounded-2xl p-4 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase font-bold text-rose-400 tracking-wider">Cancelados / Perda</span>
+            <div class="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+              <i class="ph ph-x-circle text-lg"></i>
+            </div>
+          </div>
+          <h3 id="kpiPerdaCancelado" class="text-xl md:text-2xl font-bold font-mono-num text-rose-400 mt-2">R$ 0,00</h3>
+          <p id="kpiQtdCancelado" class="text-xs text-slate-400 mt-1">0 cancelamentos</p>
+        </div>
+
+      </section>
+
+      <!-- GRÁFICOS: EVOLUÇÃO TEMPORAL & CATEGORIA (DONUT ENCORPADO) -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Gráfico 1: Evolução da Receita Realizada -->
+        <div class="glass-card rounded-2xl p-5 lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="ph ph-trend-up text-cyan-400"></i> Evolução do Faturamento Realizado
+              </h3>
+              <p class="text-xs text-slate-400">Faturamento finalizado no período selecionado</p>
+            </div>
+
+            <!-- Alternador Semanal / Mensal -->
+            <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-slate-800 text-xs font-semibold">
+              <button id="btnVisaoSemanal" onclick="alterarAgrupamentoGrafico('semanal')" class="px-3 py-1 rounded-md transition text-slate-400 hover:text-white">Semanal</button>
+              <button id="btnVisaoMensal" onclick="alterarAgrupamentoGrafico('mensal')" class="px-3 py-1 rounded-md transition bg-cyan-500 text-slate-950 font-bold shadow-md">Mensal</button>
+            </div>
+          </div>
+
+          <div class="relative h-72 w-full">
+            <canvas id="graficoEvolucao"></canvas>
           </div>
         </div>
 
-        <!-- Barra de Progresso Neon -->
-        <div class="space-y-1.5">
-          <div class="flex justify-between items-center text-xs font-mono-num">
-            <span class="text-slate-400">Atingimento da Meta</span>
-            <span id="porcentagemMetaTexto" class="text-cyan-400 font-bold text-sm">0.0%</span>
-          </div>
-          <div class="w-full bg-slate-900/90 rounded-full h-3 p-0.5 border border-slate-800 overflow-hidden">
-            <div id="barraProgressoMeta" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-blue-500 to-emerald-400 transition-all duration-700 shadow-sm" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CARDS DE METAS E KPIS INTERATIVOS -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      
-      <!-- Pipeline em Aberto -->
-      <div class="glass-card rounded-2xl p-4 transition">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] uppercase font-bold text-amber-400 tracking-wider">Pipeline em Aberto</span>
-          <div class="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <i class="ph ph-hourglass-high text-lg"></i>
-          </div>
-        </div>
-        <h3 id="kpiPipelineAberto" class="text-xl md:text-2xl font-bold font-mono-num text-white mt-2">R$ 0,00</h3>
-        <p id="kpiQtdAberto" class="text-xs text-slate-400 mt-1">0 ordens agendadas / em rota</p>
-      </div>
-
-      <!-- Ticket Médio - Resíduo -->
-      <div class="glass-card rounded-2xl p-4 transition">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] uppercase font-bold text-amber-300 tracking-wider">Ticket Médio • Resíduo</span>
-          <div class="p-2 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20">
-            <i class="ph ph-drop text-lg"></i>
-          </div>
-        </div>
-        <h3 id="kpiTicketResiduo" class="text-xl md:text-2xl font-bold font-mono-num text-white mt-2">R$ 0,00</h3>
-        <p id="kpiQtdResiduo" class="text-xs text-slate-400 mt-1">0 finalizados</p>
-      </div>
-
-      <!-- Ticket Médio - Água Potável -->
-      <div class="glass-card rounded-2xl p-4 transition">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] uppercase font-bold text-cyan-400 tracking-wider">Ticket Médio • Água</span>
-          <div class="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-            <i class="ph ph-waves text-lg"></i>
-          </div>
-        </div>
-        <h3 id="kpiTicketAgua" class="text-xl md:text-2xl font-bold font-mono-num text-white mt-2">R$ 0,00</h3>
-        <p id="kpiQtdAgua" class="text-xs text-slate-400 mt-1">0 finalizados</p>
-      </div>
-
-      <!-- Cancelados / Perda -->
-      <div class="glass-card rounded-2xl p-4 transition">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] uppercase font-bold text-rose-400 tracking-wider">Cancelados / Perda</span>
-          <div class="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
-            <i class="ph ph-x-circle text-lg"></i>
-          </div>
-        </div>
-        <h3 id="kpiPerdaCancelado" class="text-xl md:text-2xl font-bold font-mono-num text-rose-400 mt-2">R$ 0,00</h3>
-        <p id="kpiQtdCancelado" class="text-xs text-slate-400 mt-1">0 cancelamentos</p>
-      </div>
-
-    </section>
-
-    <!-- GRÁFICOS: EVOLUÇÃO TEMPORAL & CATEGORIA -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-      <!-- Gráfico 1: Evolução da Receita Realizada -->
-      <div class="glass-card rounded-2xl p-5 lg:col-span-2 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Gráfico 2: Resíduo vs Água Potável (Donut com círculo central menor) -->
+        <div class="glass-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
           <div>
             <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              <i class="ph ph-trend-up text-cyan-400"></i> Evolução do Faturamento Realizado
+              <i class="ph ph-pie-chart text-cyan-400"></i> Faturamento por Categoria
             </h3>
-            <p class="text-xs text-slate-400">Faturamento finalizado no período selecionado</p>
+            <p class="text-xs text-slate-400">Resíduo x Água Potável</p>
           </div>
 
-          <!-- Alternador Semanal / Mensal -->
-          <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-slate-800 text-xs font-semibold">
-            <button id="btnVisaoSemanal" onclick="alterarAgrupamentoGrafico('semanal')" class="px-3 py-1 rounded-md transition text-slate-400 hover:text-white">Semanal</button>
-            <button id="btnVisaoMensal" onclick="alterarAgrupamentoGrafico('mensal')" class="px-3 py-1 rounded-md transition bg-cyan-500 text-slate-950 font-bold shadow-md">Mensal</button>
+          <div class="relative h-60 w-full flex items-center justify-center">
+            <canvas id="graficoCategoria"></canvas>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs font-mono-num">
+            <div class="p-2 rounded-xl bg-amber-500/5 border border-amber-500/10">
+              <span class="text-amber-400 block font-sans text-[10px] uppercase font-bold">Resíduo</span>
+              <span id="valorCategoriaResiduo" class="font-bold text-slate-200">R$ 0,00</span>
+            </div>
+            <div class="p-2 rounded-xl bg-cyan-500/5 border border-cyan-500/10">
+              <span class="text-cyan-400 block font-sans text-[10px] uppercase font-bold">Água Potável</span>
+              <span id="valorCategoriaAgua" class="font-bold text-slate-200">R$ 0,00</span>
+            </div>
           </div>
         </div>
 
-        <div class="relative h-72 w-full">
-          <canvas id="graficoEvolucao"></canvas>
-        </div>
-      </div>
+      </section>
 
-      <!-- Gráfico 2: Resíduo vs Água Potável -->
-      <div class="glass-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
-        <div>
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">
-            <i class="ph ph-pie-chart text-cyan-400"></i> Faturamento por Categoria
-          </h3>
-          <p class="text-xs text-slate-400">Resíduo x Água Potável</p>
-        </div>
+      <!-- RANKINGS EXECUTIVOS: TOP 5 -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-        <div class="relative h-56 w-full flex items-center justify-center">
-          <canvas id="graficoCategoria"></canvas>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-xs font-mono-num">
-          <div class="p-2 rounded-xl bg-amber-500/5 border border-amber-500/10">
-            <span class="text-amber-400 block font-sans text-[10px] uppercase font-bold">Resíduo</span>
-            <span id="valorCategoriaResiduo" class="font-bold text-slate-200">R$ 0,00</span>
+        <!-- TOP 5 VEÍCULOS -->
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <i class="ph ph-truck text-cyan-400 text-sm"></i> Top 5 Veículos
+            </h4>
+            <span class="text-[10px] font-mono-num text-slate-500">POR PLACA</span>
           </div>
-          <div class="p-2 rounded-xl bg-cyan-500/5 border border-cyan-500/10">
-            <span class="text-cyan-400 block font-sans text-[10px] uppercase font-bold">Água Potável</span>
-            <span id="valorCategoriaAgua" class="font-bold text-slate-200">R$ 0,00</span>
+          <div id="listaTopVeiculos" class="space-y-3 text-xs"></div>
+        </div>
+
+        <!-- TOP 5 MOTORISTAS -->
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <i class="ph ph-steering-wheel text-emerald-400 text-sm"></i> Top 5 Motoristas
+            </h4>
+            <span class="text-[10px] font-mono-num text-slate-500">POR FATURAMENTO</span>
           </div>
+          <div id="listaTopMotoristas" class="space-y-3 text-xs"></div>
         </div>
-      </div>
 
-    </section>
-
-    <!-- RANKINGS EXECUTIVOS: TOP 5 -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-      <!-- TOP 5 VEÍCULOS -->
-      <div class="glass-card rounded-2xl p-5 space-y-3">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-            <i class="ph ph-truck text-cyan-400 text-sm"></i> Top 5 Veículos
-          </h4>
-          <span class="text-[10px] font-mono-num text-slate-500">POR PLACA</span>
+        <!-- TOP 5 CLIENTES -->
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <i class="ph ph-buildings text-purple-400 text-sm"></i> Top 5 Clientes
+            </h4>
+            <span class="text-[10px] font-mono-num text-slate-500">CURVA ABC</span>
+          </div>
+          <div id="listaTopClientes" class="space-y-3 text-xs"></div>
         </div>
-        <div id="listaTopVeiculos" class="space-y-3 text-xs"></div>
-      </div>
 
-      <!-- TOP 5 MOTORISTAS -->
-      <div class="glass-card rounded-2xl p-5 space-y-3">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-            <i class="ph ph-steering-wheel text-emerald-400 text-sm"></i> Top 5 Motoristas
-          </h4>
-          <span class="text-[10px] font-mono-num text-slate-500">POR FATURAMENTO</span>
-        </div>
-        <div id="listaTopMotoristas" class="space-y-3 text-xs"></div>
-      </div>
+      </section>
 
-      <!-- TOP 5 CLIENTES -->
-      <div class="glass-card rounded-2xl p-5 space-y-3">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-            <i class="ph ph-buildings text-purple-400 text-sm"></i> Top 5 Clientes
-          </h4>
-          <span class="text-[10px] font-mono-num text-slate-500">CURVA ABC</span>
-        </div>
-        <div id="listaTopClientes" class="space-y-3 text-xs"></div>
-      </div>
-
-    </section>
-
-  </main>
+    </main>
+  </div>
 
   <script>
     const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbz62qdZsggJCGqm-okOeqqMTeMZExkKGz45bicNHEtHX04pB0e6cex7bLgRrJVMe_dJ/exec";
@@ -327,6 +348,14 @@
     let visaoAgrupamento = "mensal";
 
     window.addEventListener("DOMContentLoaded", () => {
+      // Carrega cache imediatamente para exibição instantânea
+      const cacheAg = localStorage.getItem("cache_agenda");
+      const cacheVeic = localStorage.getItem("cache_veiculos");
+      if (cacheAg) {
+        agendamentos = JSON.parse(cacheAg);
+        baseVeiculos = JSON.parse(cacheVeic || "[]");
+      }
+
       const dataAtual = new Date();
       const mesAtual = String(dataAtual.getMonth() + 1).padStart(2, "0");
       const anoAtual = String(dataAtual.getFullYear());
@@ -334,14 +363,13 @@
       const selMes = document.getElementById("filtroMes");
       const selAno = document.getElementById("filtroAno");
 
-      // Por padrão, abre no mês corrente (ou Ano Completo se desejar)
       if (selMes) selMes.value = mesAtual;
       if (selAno) selAno.value = anoAtual;
 
+      if (agendamentos.length > 0) renderizarDashboard();
       carregarDados();
     });
 
-    // MOTOR DE NORMALIZAÇÃO DE VALOR PARA PADRÃO BRASILEIRO
     function normalizarParaMoedaBR(val) {
       if (val === null || val === undefined) return 0;
       if (typeof val === "number") return isNaN(val) ? 0 : val;
@@ -349,35 +377,26 @@
       let s = String(val).trim();
       if (!s || s === "-") return 0;
 
-      // 1. Remove símbolo de moeda e espaços em branco normais ou não separáveis
       s = s.replace(/R\$/g, "").replace(/\u00A0/g, " ").trim();
-
-      // 2. Corrige espaçamento após separadores decimais (Ex: "739, 60" -> "739,60")
       s = s.replace(/([,\.])\s+/g, "$1");
 
-      // 3. Trata casos com vírgula e ponto (Ex: 1.325,86 vs 1,325.86)
       if (s.includes(",") && s.includes(".")) {
         if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
-          // Padrão BR: ponto é milhar, vírgula é decimal
           s = s.replace(/\./g, "").replace(",", ".");
         } else {
-          // Padrão Americano: vírgula é milhar, ponto é decimal
           s = s.replace(/,/g, "");
         }
       } else if (s.includes(",")) {
-        // Ex: 500,00 ou 739,60
         s = s.replace(",", ".");
       } else if (s.includes(".")) {
-        // Ex: 800.00 ou 3642.75 ou 1.200
         const partes = s.split(".");
         if (partes.length > 2) {
           s = s.replace(/\./g, "");
         } else if (partes.length === 2 && partes[1].length === 3 && parseInt(partes[0], 10) < 1000) {
-          s = partes[0] + partes[1]; // Ex: 1.200 vira 1200
+          s = partes[0] + partes[1];
         }
       }
 
-      // 4. Limpa quaisquer caracteres remanescentes que não sejam dígitos, ponto ou menos
       s = s.replace(/[^0-9.-]/g, "");
       const num = parseFloat(s);
       return isNaN(num) ? 0 : num;
@@ -416,21 +435,21 @@
           agendamentos = json.data || [];
           baseVeiculos = json.veiculos || [];
 
-          localStorage.setItem("cache_agenda_fin", JSON.stringify(agendamentos));
-          localStorage.setItem("cache_veiculos_fin", JSON.stringify(baseVeiculos));
+          localStorage.setItem("cache_agenda", JSON.stringify(agendamentos));
+          localStorage.setItem("cache_veiculos", JSON.stringify(baseVeiculos));
 
-          badge.className = "text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-emerald-950/40 text-emerald-300 border border-emerald-800/40 flex items-center gap-1.5";
+          badge.className = "text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-emerald-950/40 text-emerald-300 border border-emerald-800/40 flex items-center gap-1.5 cursor-pointer";
           badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online (${agendamentos.length} reg.)`;
 
           renderizarDashboard();
         }
       } catch (err) {
         console.error("Falha ao carregar dados:", err);
-        agendamentos = JSON.parse(localStorage.getItem("cache_agenda_fin") || "[]");
-        baseVeiculos = JSON.parse(localStorage.getItem("cache_veiculos_fin") || "[]");
+        agendamentos = JSON.parse(localStorage.getItem("cache_agenda") || "[]");
+        baseVeiculos = JSON.parse(localStorage.getItem("cache_veiculos") || "[]");
 
-        badge.className = "text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-rose-950/40 text-rose-300 border border-rose-800/40 flex items-center gap-1.5";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Modo Offline`;
+        badge.className = "text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-rose-950/40 text-rose-300 border border-rose-800/40 flex items-center gap-1.5 cursor-pointer";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Modo Local`;
 
         renderizarDashboard();
       }
@@ -456,7 +475,6 @@
       const mesFiltro = document.getElementById("filtroMes").value;
       const anoFiltro = document.getElementById("filtroAno").value;
 
-      // Filtragem por Período
       const filtrados = agendamentos.filter(s => {
         if (!s.data) return false;
         const partes = s.data.split("-");
@@ -468,10 +486,9 @@
         return true;
       });
 
-      // Variáveis de Cálculo
-      let faturadoRealizado = 0; // Estritamente Finalizados
-      let faturadoAberto = 0;     // Agendados, No Local, Em deslocamento
-      let faturadoCancelado = 0;  // Cancelados
+      let faturadoRealizado = 0;
+      let faturadoAberto = 0;
+      let faturadoCancelado = 0;
       let qtdFinalizados = 0;
       let qtdAberto = 0;
       let qtdCancelado = 0;
@@ -494,7 +511,6 @@
           faturadoCancelado += val;
           qtdCancelado++;
         } else if (status === "Finalizado") {
-          // REGRA DE OURO: Desempenho Operacional é somente serviços com status Finalizado
           faturadoRealizado += val;
           qtdFinalizados++;
 
@@ -506,19 +522,16 @@
             qtdResiduo++;
           }
 
-          // Agrupamentos dos Rankings (Apenas Faturados)
           if (s.veiculo) porVeiculo[s.veiculo] = (porVeiculo[s.veiculo] || 0) + val;
           if (s.motorista) porMotorista[s.motorista] = (porMotorista[s.motorista] || 0) + val;
           const clienteLimpo = extrairNomeCliente(s.cliente);
           porCliente[clienteLimpo] = (porCliente[clienteLimpo] || 0) + val;
         } else {
-          // Status Agendado, Em deslocamento ou No Local
           faturadoAberto += val;
           qtdAberto++;
         }
       });
 
-      // Atualização da Meta
       const metaAplicada = mesFiltro === "todos" ? META_MENSAL * 12 : META_MENSAL;
       const pctMeta = metaAplicada > 0 ? (faturadoRealizado / metaAplicada) * 100 : 0;
       const barraMeta = document.getElementById("barraProgressoMeta");
@@ -540,7 +553,6 @@
         badgeDiferenca.innerText = `Faltam ${formatarMoedaBR(metaAplicada - faturadoRealizado)}`;
       }
 
-      // Atualização dos Cards KPIs Interativos
       document.getElementById("kpiPipelineAberto").innerText = formatarMoedaBR(faturadoAberto);
       document.getElementById("kpiQtdAberto").innerText = `${qtdAberto} ordens agendadas / em rota`;
 
@@ -558,12 +570,10 @@
       document.getElementById("valorCategoriaResiduo").innerText = formatarMoedaBR(faturadoResiduo);
       document.getElementById("valorCategoriaAgua").innerText = formatarMoedaBR(faturadoAgua);
 
-      // Renderização dos Rankings
       renderizarRanking("listaTopVeiculos", porVeiculo, faturadoRealizado, "bg-cyan-500");
       renderizarRanking("listaTopMotoristas", porMotorista, faturadoRealizado, "bg-emerald-500");
       renderizarRanking("listaTopClientes", porCliente, faturadoRealizado, "bg-purple-500");
 
-      // Atualização dos Gráficos
       atualizarGraficoCategoria(faturadoResiduo, faturadoAgua);
       atualizarGraficoEvolucao();
     }
@@ -619,7 +629,7 @@
             labels: ["Sem dados"],
             datasets: [{ data: [1], backgroundColor: ["#1e293b"], borderWidth: 0 }]
           },
-          options: { cutout: "75%", plugins: { legend: { display: false } } }
+          options: { cutout: "48%", plugins: { legend: { display: false } } }
         });
         return;
       }
@@ -633,13 +643,13 @@
             backgroundColor: ["#f59e0b", "#06b6d4"],
             borderColor: "#0d1424",
             borderWidth: 3,
-            hoverOffset: 6
+            hoverOffset: 8
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: "75%",
+          cutout: "48%",
           plugins: {
             legend: {
               position: "bottom",
@@ -677,92 +687,3 @@
           if (!s.data || (s.status || "").trim() !== "Finalizado") return;
           const partes = s.data.split("-");
           const ano = partes[0];
-          const mesIdx = parseInt(partes[1], 10) - 1;
-
-          if (anoFiltro !== "todos" && ano !== anoFiltro) return;
-          if (mesIdx >= 0 && mesIdx < 12) {
-            valores[mesIdx] += normalizarParaMoedaBR(s.valor);
-          }
-        });
-      } else {
-        labels = ["Semana 1 (1-7)", "Semana 2 (8-14)", "Semana 3 (15-21)", "Semana 4 (22-28)", "Semana 5 (29+)"];
-        valores = new Array(5).fill(0);
-
-        agendamentos.forEach(s => {
-          if (!s.data || (s.status || "").trim() !== "Finalizado") return;
-          const partes = s.data.split("-");
-          const ano = partes[0];
-          const mes = partes[1];
-          const dia = parseInt(partes[2], 10);
-
-          if (anoFiltro !== "todos" && ano !== anoFiltro) return;
-          if (mesFiltro !== "todos" && mes !== mesFiltro) return;
-
-          const val = normalizarParaMoedaBR(s.valor);
-          if (dia <= 7) valores[0] += val;
-          else if (dia <= 14) valores[1] += val;
-          else if (dia <= 21) valores[2] += val;
-          else if (dia <= 28) valores[3] += val;
-          else valores[4] += val;
-        });
-      }
-
-      const gradient = ctx.createLinearGradient(0, 0, 0, 280);
-      gradient.addColorStop(0, "rgba(6, 182, 212, 0.45)");
-      gradient.addColorStop(1, "rgba(6, 182, 212, 0.0)");
-
-      chartEvolucao = new Chart(ctx, {
-        type: "line",
-        data: {
-          labels: labels,
-          datasets: [{
-            label: "Faturamento Realizado",
-            data: valores,
-            borderColor: "#06b6d4",
-            backgroundColor: gradient,
-            borderWidth: 3,
-            fill: true,
-            tension: 0.35,
-            pointBackgroundColor: "#38bdf8",
-            pointBorderColor: "#050811",
-            pointBorderWidth: 2,
-            pointRadius: 4,
-            pointHoverRadius: 7
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: {
-              grid: { color: "rgba(51, 65, 85, 0.2)" },
-              ticks: { color: "#94a3b8", font: { family: "Plus Jakarta Sans", size: 11 } }
-            },
-            y: {
-              grid: { color: "rgba(51, 65, 85, 0.2)" },
-              ticks: {
-                color: "#94a3b8",
-                font: { family: "JetBrains Mono", size: 10 },
-                callback: function(val) {
-                  if (val >= 1000) return "R$ " + (val / 1000).toFixed(0) + "k";
-                  return "R$ " + val;
-                }
-              }
-            }
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  return " Faturado: " + formatarMoedaBR(context.raw || 0);
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-  </script>
-</body>
-</html>
