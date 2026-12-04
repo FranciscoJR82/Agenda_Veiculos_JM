@@ -35,7 +35,6 @@
       box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.7);
     }
 
-    /* Efeito Glassmorphism Dark Mode */
     .glass-card {
       background: rgba(13, 20, 36, 0.75);
       backdrop-filter: blur(14px);
@@ -51,7 +50,6 @@
       box-shadow: 0 0 25px -4px rgba(6, 182, 212, 0.35);
     }
 
-    /* Scrollbar Personalizada */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -68,11 +66,11 @@
     }
   </style>
 </head>
-<body class="text-slate-100 min-h-screen selection:bg-cyan-500 selection:text-black">
+<body class="text-slate-100 min-h-screen selection:bg-cyan-50 selection:text-black">
 
   <div class="layout-centralizado bg-[#070b14] shadow-2xl min-h-screen flex flex-col border-x border-slate-800/60">
 
-    <!-- BLOCO SUPERIOR FIXO (IDÊNTICO AO PAINEL AGENDA FROTA) -->
+    <!-- BLOCO SUPERIOR FIXO (IGUAL AO PAINEL AGENDA FROTA) -->
     <div class="painel-fixo-total border-b border-slate-800/90">
       
       <!-- 1. BANNER IDENTIDADE VISUAL SEM CORTES -->
@@ -132,7 +130,8 @@
               </select>
 
               <select id="filtroAno" onchange="renderizarDashboard()" class="bg-transparent text-cyan-400 text-xs font-bold rounded px-2 py-1 focus:outline-none cursor-pointer">
-                <option value="2026" class="bg-slate-900">2026</option>
+                <option value="todos" class="bg-slate-900">Todos</option>
+                <option value="2026" class="bg-slate-900" selected>2026</option>
                 <option value="2027" class="bg-slate-900">2027</option>
                 <option value="2028" class="bg-slate-900">2028</option>
               </select>
@@ -244,7 +243,7 @@
 
       </section>
 
-      <!-- GRÁFICOS: EVOLUÇÃO TEMPORAL & CATEGORIA (DONUT ENCORPADO) -->
+      <!-- GRÁFICOS: EVOLUÇÃO TEMPORAL & CATEGORIA -->
       <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- Gráfico 1: Evolução da Receita Realizada -->
@@ -257,7 +256,6 @@
               <p class="text-xs text-slate-400">Faturamento finalizado no período selecionado</p>
             </div>
 
-            <!-- Alternador Semanal / Mensal -->
             <div class="flex items-center bg-slate-900 rounded-lg p-0.5 border border-slate-800 text-xs font-semibold">
               <button id="btnVisaoSemanal" onclick="alterarAgrupamentoGrafico('semanal')" class="px-3 py-1 rounded-md transition text-slate-400 hover:text-white">Semanal</button>
               <button id="btnVisaoMensal" onclick="alterarAgrupamentoGrafico('mensal')" class="px-3 py-1 rounded-md transition bg-cyan-500 text-slate-950 font-bold shadow-md">Mensal</button>
@@ -269,7 +267,7 @@
           </div>
         </div>
 
-        <!-- Gráfico 2: Resíduo vs Água Potável (Donut com círculo central menor) -->
+        <!-- Gráfico 2: Resíduo vs Água Potável (Donut) -->
         <div class="glass-card rounded-2xl p-5 space-y-4 flex flex-col justify-between">
           <div>
             <h3 class="text-sm font-bold text-white flex items-center gap-2">
@@ -299,7 +297,6 @@
       <!-- RANKINGS EXECUTIVOS: TOP 5 -->
       <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-        <!-- TOP 5 VEÍCULOS -->
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between pb-2 border-b border-slate-800">
             <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
@@ -310,7 +307,6 @@
           <div id="listaTopVeiculos" class="space-y-3 text-xs"></div>
         </div>
 
-        <!-- TOP 5 MOTORISTAS -->
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between pb-2 border-b border-slate-800">
             <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
@@ -321,7 +317,6 @@
           <div id="listaTopMotoristas" class="space-y-3 text-xs"></div>
         </div>
 
-        <!-- TOP 5 CLIENTES -->
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between pb-2 border-b border-slate-800">
             <h4 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
@@ -338,6 +333,7 @@
   </div>
 
   <script>
+    // CONFIRA SE ESTA URL É IDÊNTICA À DO SEU ARQUIVO index.html
     const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbz62qdZsggJCGqm-okOeqqMTeMZExkKGz45bicNHEtHX04pB0e6cex7bLgRrJVMe_dJ/exec";
     const META_MENSAL = 350000.00;
 
@@ -348,27 +344,32 @@
     let visaoAgrupamento = "mensal";
 
     window.addEventListener("DOMContentLoaded", () => {
-      // Carrega cache imediatamente para exibição instantânea
-      const cacheAg = localStorage.getItem("cache_agenda");
-      const cacheVeic = localStorage.getItem("cache_veiculos");
-      if (cacheAg) {
-        agendamentos = JSON.parse(cacheAg);
-        baseVeiculos = JSON.parse(cacheVeic || "[]");
+      // 1. Lê imediatamente o cache sincronizado pela Agenda Frota
+      recuperarCacheLocal();
+
+      // 2. Define ano atual por padrão
+      const selAno = document.getElementById("filtroAno");
+      if (selAno) selAno.value = "2026";
+
+      // 3. Renderiza imediatamente com o cache se existir
+      if (agendamentos.length > 0) {
+        renderizarDashboard();
       }
 
-      const dataAtual = new Date();
-      const mesAtual = String(dataAtual.getMonth() + 1).padStart(2, "0");
-      const anoAtual = String(dataAtual.getFullYear());
-
-      const selMes = document.getElementById("filtroMes");
-      const selAno = document.getElementById("filtroAno");
-
-      if (selMes) selMes.value = mesAtual;
-      if (selAno) selAno.value = anoAtual;
-
-      if (agendamentos.length > 0) renderizarDashboard();
+      // 4. Busca atualização online no Google Sheets
       carregarDados();
     });
+
+    function recuperarCacheLocal() {
+      try {
+        const cacheAg = localStorage.getItem("cache_agenda") || localStorage.getItem("cache_agenda_fin");
+        const cacheVeic = localStorage.getItem("cache_veiculos") || localStorage.getItem("cache_veiculos_fin");
+        if (cacheAg) agendamentos = JSON.parse(cacheAg);
+        if (cacheVeic) baseVeiculos = JSON.parse(cacheVeic);
+      } catch (e) {
+        console.warn("Cache indisponível:", e);
+      }
+    }
 
     function normalizarParaMoedaBR(val) {
       if (val === null || val === undefined) return 0;
@@ -425,10 +426,20 @@
 
     async function carregarDados() {
       const badge = document.getElementById("badgeStatus");
-      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Carregando...`;
+      badge.className = "text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-cyan-950/40 text-cyan-300 border border-cyan-800/40 flex items-center gap-1.5 cursor-pointer";
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Sincronizando...`;
+
+      // Timeout de segurança de 6 segundos para nunca travar na tela
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
 
       try {
-        const res = await fetch(URL_APPS_SCRIPT + "?t=" + new Date().getTime());
+        const res = await fetch(URL_APPS_SCRIPT + "?t=" + Date.now(), {
+          signal: controller.signal,
+          redirect: "follow"
+        });
+        clearTimeout(timeoutId);
+
         const json = await res.json();
 
         if (json.status === "success") {
@@ -442,14 +453,16 @@
           badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online (${agendamentos.length} reg.)`;
 
           renderizarDashboard();
+        } else {
+          throw new Error(json.message || "Erro na resposta");
         }
       } catch (err) {
-        console.error("Falha ao carregar dados:", err);
-        agendamentos = JSON.parse(localStorage.getItem("cache_agenda") || "[]");
-        baseVeiculos = JSON.parse(localStorage.getItem("cache_veiculos") || "[]");
+        clearTimeout(timeoutId);
+        console.warn("Usando cache local:", err);
+        recuperarCacheLocal();
 
-        badge.className = "text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-rose-950/40 text-rose-300 border border-rose-800/40 flex items-center gap-1.5 cursor-pointer";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Modo Local`;
+        badge.className = "text-xs px-2.5 py-1 rounded-lg font-mono-num font-semibold bg-amber-950/50 text-amber-300 border border-amber-700/50 flex items-center gap-1.5 cursor-pointer";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Cache Local (${agendamentos.length} reg.)`;
 
         renderizarDashboard();
       }
@@ -477,7 +490,7 @@
 
       const filtrados = agendamentos.filter(s => {
         if (!s.data) return false;
-        const partes = s.data.split("-");
+        const partes = String(s.data).split("-");
         const ano = partes[0];
         const mes = partes[1];
 
@@ -685,5 +698,94 @@
 
         agendamentos.forEach(s => {
           if (!s.data || (s.status || "").trim() !== "Finalizado") return;
-          const partes = s.data.split("-");
+          const partes = String(s.data).split("-");
           const ano = partes[0];
+          const mesIdx = parseInt(partes[1], 10) - 1;
+
+          if (anoFiltro !== "todos" && ano !== anoFiltro) return;
+          if (mesIdx >= 0 && mesIdx < 12) {
+            valores[mesIdx] += normalizarParaMoedaBR(s.valor);
+          }
+        });
+      } else {
+        labels = ["Semana 1 (1-7)", "Semana 2 (8-14)", "Semana 3 (15-21)", "Semana 4 (22-28)", "Semana 5 (29+)"];
+        valores = new Array(5).fill(0);
+
+        agendamentos.forEach(s => {
+          if (!s.data || (s.status || "").trim() !== "Finalizado") return;
+          const partes = String(s.data).split("-");
+          const ano = partes[0];
+          const mes = partes[1];
+          const dia = parseInt(partes[2], 10);
+
+          if (anoFiltro !== "todos" && ano !== anoFiltro) return;
+          if (mesFiltro !== "todos" && mes !== mesFiltro) return;
+
+          const val = normalizarParaMoedaBR(s.valor);
+          if (dia <= 7) valores[0] += val;
+          else if (dia <= 14) valores[1] += val;
+          else if (dia <= 21) valores[2] += val;
+          else if (dia <= 28) valores[3] += val;
+          else valores[4] += val;
+        });
+      }
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+      gradient.addColorStop(0, "rgba(6, 182, 212, 0.45)");
+      gradient.addColorStop(1, "rgba(6, 182, 212, 0.0)");
+
+      chartEvolucao = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Faturamento Realizado",
+            data: valores,
+            borderColor: "#06b6d4",
+            backgroundColor: gradient,
+            borderWidth: 3,
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: "#38bdf8",
+            pointBorderColor: "#050811",
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 7
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: { color: "rgba(51, 65, 85, 0.2)" },
+              ticks: { color: "#94a3b8", font: { family: "Plus Jakarta Sans", size: 11 } }
+            },
+            y: {
+              grid: { color: "rgba(51, 65, 85, 0.2)" },
+              ticks: {
+                color: "#94a3b8",
+                font: { family: "JetBrains Mono", size: 10 },
+                callback: function(val) {
+                  if (val >= 1000) return "R$ " + (val / 1000).toFixed(0) + "k";
+                  return "R$ " + val;
+                }
+              }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return " Faturado: " + formatarMoedaBR(context.raw || 0);
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
