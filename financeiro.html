@@ -28,13 +28,22 @@
       margin-right: auto;
     }
 
-    .painel-fixo-total {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.7);
-    }
+/* No computador: mantém o bloco fixo no topo */
+.painel-fixo-total {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: #f1f5f9;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+}
 
+/* Em smartphones e telas menores: acompanha a rolagem da página */
+@media (max-width: 768px) {
+  .painel-fixo-total {
+    position: static;
+    box-shadow: none;
+  }
+}
     .glass-card {
       background: rgba(13, 20, 36, 0.75);
       backdrop-filter: blur(14px);
