@@ -2,8 +2,30 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Gestão Operacional de Frota & Agenda - JM Operações</title>
+
+  <!-- PWA & iOS / Desktop App Config -->
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JM Frota" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("/Agenda_Veiculos_JM/service-worker.js", {
+            scope: "/Agenda_Veiculos_JM/"
+          })
+          .catch((err) => console.warn("Erro ao registrar Service Worker:", err));
+      });
+    }
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   <style>
@@ -12,6 +34,8 @@
       body { background: white !important; }
       .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
       .painel-fixo-total { position: static !important; }
+      .mobile-cards-container { display: none !important; }
+      .desktop-table-wrapper { display: block !important; }
     }
     .linha-cancelada {
       background-color: #fef2f2 !important;
@@ -38,11 +62,244 @@
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
 }
 
-/* Em smartphones e telas menores: acompanha a rolagem da página */
+/* Visibilidade padrão Desktop (> 768px): mantém tabela original intacta */
+.mobile-cards-container {
+  display: none;
+}
+
+/* Estilo Glassmorphism Dark-Mode para Cards Mobile */
+.mobile-card-glass {
+  background: linear-gradient(160deg, rgba(15, 23, 42, 0.96) 0%, rgba(7, 11, 20, 0.98) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 10px 24px -10px rgba(2, 6, 23, 0.65);
+}
+
+.mobile-card-glass.mobile-card-cancelado {
+  background: linear-gradient(160deg, rgba(69, 10, 10, 0.94) 0%, rgba(28, 7, 12, 0.98) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  border-left: 4px solid #ef4444;
+}
+
+/* Em smartphones e tablets (< 768px): acompanha rolagem, cards dark-mode e touch targets >= 44px */
 @media (max-width: 768px) {
+  html, body {
+    overflow-x: hidden;
+  }
+
   .painel-fixo-total {
     position: static;
     box-shadow: none;
+  }
+
+  /* Substitui tabelas largas por cards verticais sem scroll horizontal */
+  .desktop-table-wrapper {
+    display: none !important;
+  }
+
+  .mobile-cards-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 0.75rem;
+    background-color: #050811;
+  }
+
+  /* Barra de filtros e cabeçalho compactos no topo */
+  .mobile-header-inner {
+    padding: 0.5rem 0.75rem !important;
+    gap: 0.5rem !important;
+  }
+
+  .mobile-controls-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.375rem !important;
+  }
+
+  .mobile-periodo-box {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mobile-periodo-box select {
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+  }
+
+  .mobile-dia-box {
+    width: 100%;
+    flex: none;
+    justify-content: space-between;
+    min-height: 38px;
+  }
+
+  .mobile-dia-box input[type="date"] {
+    flex: 1;
+    min-width: 0;
+    min-height: 32px;
+  }
+
+  .mobile-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    width: 100%;
+  }
+
+  .mobile-actions-row > button,
+  .mobile-actions-row > a {
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .mobile-actions-row > .mobile-btn-grow {
+    flex: 1 1 auto;
+  }
+
+  /* KPIs compactos para não cobrir a tela no mobile */
+  .mobile-kpi-wrapper {
+    padding: 0.5rem 0.75rem !important;
+  }
+
+  #gridKPIs {
+    gap: 0.375rem !important;
+  }
+
+  #gridKPIs > div {
+    padding: 0.45rem 0.6rem !important;
+  }
+
+  #gridKPIs h3 {
+    font-size: 1rem !important;
+    line-height: 1.25rem !important;
+  }
+
+  /* Abas compactas numa linha com proporção adequada (sem cortar "Cronograma do Dia") */
+  .mobile-tabs-bar {
+    width: 100%;
+    display: flex !important;
+    align-items: center;
+    gap: 0.25rem !important;
+  }
+
+  .mobile-tabs-bar button {
+    justify-content: center;
+    padding: 0.5rem 0.5rem !important;
+    min-height: 40px;
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+
+  .mobile-tabs-bar #btnAbaLista {
+    flex: 1.65 1 auto;
+  }
+
+  .mobile-tabs-bar #btnAbaVeiculos,
+  .mobile-tabs-bar #btnAbaHistorico {
+    flex: 1 1 auto;
+  }
+
+  .mobile-resumo-wrap {
+    width: 100%;
+  }
+
+  #resumoAtendimentosBadge {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    flex-wrap: wrap;
+    font-size: 11px !important;
+  }
+
+  #containerPrincipal {
+    padding: 0.625rem 0.5rem 1.5rem !important;
+  }
+
+  /* Harmonização Dark-Mode dos containers de cards no mobile */
+  #secaoLista > div,
+  #secaoHistorico > div {
+    background-color: #070b14 !important;
+    border-color: #1e293b !important;
+  }
+
+  #secaoHistorico > div {
+    padding: 0.75rem !important;
+  }
+
+  .mobile-section-header {
+    background-color: #0f172a !important;
+    border-bottom-color: #1e293b !important;
+    padding: 0.75rem !important;
+  }
+
+  .mobile-section-header h3 {
+    color: #f8fafc !important;
+  }
+
+  #secaoLista #dataTituloLista {
+    color: #38bdf8 !important;
+  }
+
+  #secaoLista #filtroTexto {
+    background-color: #020617 !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+    min-height: 44px;
+    font-size: 14px !important;
+  }
+
+  #secaoLista #filtroTexto::placeholder {
+    color: #94a3b8;
+  }
+
+  #secaoLista #msgVazioLista h4 {
+    color: #e2e8f0 !important;
+  }
+
+  #secaoLista #msgVazioLista .bg-slate-100 {
+    background-color: #0f172a !important;
+    color: #64748b !important;
+  }
+
+  .mobile-filtros-gerais {
+    background-color: #0f172a !important;
+    border-color: #1e293b !important;
+    padding: 0.625rem !important;
+    gap: 0.5rem !important;
+  }
+
+  .mobile-filtros-gerais label {
+    color: #94a3b8 !important;
+  }
+
+  .mobile-filtros-gerais input,
+  .mobile-filtros-gerais select {
+    background-color: #020617 !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+    min-height: 40px;
+    font-size: 13px !important;
+  }
+
+  #contagemGeralBadge {
+    background-color: #1e293b !important;
+    color: #cbd5e1 !important;
+  }
+
+  /* Áreas de toque >= 44px para botões de ação e seletores */
+  .mobile-touch-target {
+    min-height: 44px !important;
+  }
+
+  #gridVeiculos select,
+  #gridVeiculos button {
+    min-height: 44px;
   }
 }
     .tabela-fluida {
@@ -58,6 +315,9 @@
     .sem-quebra {
       white-space: nowrap !important;
     }
+    .pwa-safe-top {
+      padding-top: env(safe-area-inset-top);
+    }
   </style>
 </head>
 <body id="corpoPagina" class="bg-slate-200/60 text-slate-800 min-h-screen">
@@ -67,7 +327,7 @@
     <!-- BLOCO FIXO SUPERIOR -->
     <div class="painel-fixo-total border-b border-slate-300">
       
-      <div class="w-full bg-slate-950 overflow-hidden flex justify-center border-b border-slate-800">
+      <div class="w-full bg-slate-950 overflow-hidden flex justify-center border-b border-slate-800 pwa-safe-top">
         <img 
           src="banner_jm.jpg" 
           alt="JM Ambiental - Gestão de Frota e Agenda" 
@@ -78,15 +338,15 @@
       </div>
 
       <header class="bg-slate-900 text-white shadow-md">
-        <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 mobile-header-inner">
           <div class="flex items-center gap-2">
             <span id="badgeConexao" class="text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-900/50 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 cursor-pointer" onclick="carregarDadosDoGoogleSheets()" title="Clique para sincronizar">
               <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Sincronizando...
             </span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 no-print">
-            <div class="flex items-center bg-slate-800 rounded-lg p-1 border border-slate-700 gap-1">
+          <div class="flex flex-wrap items-center gap-2 no-print mobile-controls-wrap">
+            <div class="flex items-center bg-slate-800 rounded-lg p-1 border border-slate-700 gap-1 mobile-periodo-box">
               <span class="text-xs text-slate-400 px-1 font-medium"><i class="ph ph-funnel"></i> Período:</span>
               <select id="filtroMes" onchange="aplicarFiltroPeriodo()" class="bg-slate-900 text-white text-xs font-semibold rounded px-1.5 py-1 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500">
                 <option value="todos">Mês (Todos)</option>
@@ -112,31 +372,37 @@
               </select>
             </div>
 
-            <div class="flex items-center bg-slate-800 rounded-lg p-1 border border-slate-700">
+            <div class="flex items-center bg-slate-800 rounded-lg p-1 border border-slate-700 mobile-dia-box">
               <span class="text-xs text-slate-400 px-1.5 font-medium">Dia:</span>
               <input type="date" id="filtroData" class="bg-transparent text-white text-xs font-semibold focus:outline-none pr-1" />
             </div>
 
-            <button onclick="abrirModalServico()" class="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition">
-              <i class="ph ph-plus-circle text-base"></i> Novo
-            </button>
+            <div class="flex flex-wrap items-center gap-2 mobile-actions-row">
+              <button onclick="abrirModalServico()" class="mobile-btn-grow bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition">
+                <i class="ph ph-plus-circle text-base"></i> Novo
+              </button>
 
-            <button onclick="carregarDadosDoGoogleSheets()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-xs flex items-center gap-1 border border-slate-700" title="Recarregar Planilha">
-              <i class="ph ph-arrows-clockwise text-base"></i>
-            </button>
+              <button onclick="carregarDadosDoGoogleSheets()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1 border border-slate-700" title="Recarregar Planilha">
+                <i class="ph ph-arrows-clockwise text-base"></i>
+              </button>
 
-            <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-xs flex items-center gap-1 border border-slate-700" title="Imprimir">
-              <i class="ph ph-printer text-base"></i>
-            </button>
+              <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1 border border-slate-700" title="Imprimir">
+                <i class="ph ph-printer text-base"></i>
+              </button>
 
-            <a href="financeiro.html" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition" title="Painel Financeiro">
-              <i class="ph ph-chart-line-up text-base"></i> Financeiro
-            </a>
+              <button id="btnInstalarApp" type="button" onclick="instalarAppPWA()" class="hidden bg-slate-800 hover:bg-slate-700 text-cyan-300 hover:text-cyan-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold items-center gap-1.5 border border-cyan-500/30 transition" title="Instalar aplicativo no dispositivo">
+                <i class="ph ph-download-simple text-base"></i> Instalar App
+              </button>
+
+              <a href="financeiro.html" class="mobile-btn-grow bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition" title="Painel Financeiro">
+                <i class="ph ph-chart-line-up text-base"></i> Financeiro
+              </a>
+            </div>
           </div>
         </div>
       </header>
 
-      <div class="px-4 pt-2.5 pb-2 space-y-2">
+      <div class="px-4 pt-2.5 pb-2 space-y-2 mobile-kpi-wrapper">
         <div id="gridKPIs" class="grid grid-cols-2 md:grid-cols-5 gap-2.5">
           <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
             <div>
@@ -180,7 +446,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2 no-print">
-          <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm mobile-tabs-bar">
             <button id="btnAbaLista" onclick="alternarAba('lista')" class="px-3.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-blue-600 text-white shadow-sm">
               <i class="ph ph-list-dashes text-sm"></i> Cronograma do Dia
             </button>
@@ -192,7 +458,7 @@
             </button>
           </div>
 
-          <div>
+          <div class="mobile-resumo-wrap">
             <span id="resumoAtendimentosBadge" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-lg flex items-center gap-1.5 shadow-sm">
               <i class="ph ph-clock text-blue-600"></i> Carregando...
             </span>
@@ -207,7 +473,7 @@
       <!-- MODO 1: CRONOGRAMA DO DIA -->
       <section id="secaoLista" class="space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+          <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 mobile-section-header">
             <div>
               <h3 class="font-bold text-slate-800 text-sm md:text-base flex items-center gap-2">
                 <i class="ph ph-calendar-check text-blue-600"></i> Agendamentos: 
@@ -216,13 +482,13 @@
             </div>
             <div class="w-full md:w-64">
               <div class="relative">
-                <i class="ph ph-magnifying-glass absolute left-3 top-2.5 text-slate-400"></i>
-                <input type="text" id="filtroTexto" oninput="renderizarListaDoDia()" placeholder="Buscar cliente, placa, motorista..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-blue-500 bg-white" />
+                <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="filtroTexto" oninput="renderizarListaDoDia()" placeholder="Buscar motorista, cliente, placa..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-blue-500 bg-white" />
               </div>
             </div>
           </div>
 
-          <div class="w-full overflow-x-auto">
+          <div class="w-full overflow-x-auto desktop-table-wrapper">
             <table class="tabela-fluida text-left text-xs">
               <thead>
                 <tr class="bg-slate-100/70 text-slate-600 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-200">
@@ -241,6 +507,9 @@
               <tbody id="corpoTabelaDia" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
+
+          <!-- CARDS MOBILE (<= 768px) -->
+          <div id="cardsDiaMobile" class="mobile-cards-container"></div>
 
           <div id="msgVazioLista" class="text-center py-10 hidden">
             <div class="p-3 bg-slate-100 rounded-full inline-block text-slate-400 mb-2">
@@ -261,7 +530,7 @@
       <section id="secaoHistorico" class="space-y-4 hidden">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
           
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 mobile-section-header">
             <div>
               <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
                 <i class="ph ph-database text-blue-600"></i> Todos os Agendamentos da Planilha
@@ -277,7 +546,7 @@
           </div>
 
           <!-- BARRA DE FILTROS POR COLUNA -->
-          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs no-print">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs no-print mobile-filtros-gerais">
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Cliente / Local</label>
               <input type="text" id="filtroColCliente" oninput="renderizarHistoricoGeral()" placeholder="Buscar cliente..." class="w-full p-1.5 bg-white border border-slate-300 rounded-md focus:ring-1 focus:ring-blue-500 text-xs" />
@@ -334,7 +603,7 @@
             </div>
           </div>
 
-          <div class="w-full overflow-x-auto">
+          <div class="w-full overflow-x-auto desktop-table-wrapper">
             <table class="tabela-fluida text-left text-xs">
               <thead>
                 <tr class="bg-slate-100/70 text-slate-600 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-200">
@@ -358,6 +627,9 @@
               <tbody id="corpoTabelaHistorico" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
+
+          <!-- CARDS MOBILE HISTÓRICO GERAL (<= 768px) -->
+          <div id="cardsHistoricoMobile" class="mobile-cards-container rounded-xl"></div>
 
         </div>
       </section>
@@ -539,6 +811,197 @@
         return `<span class="font-black text-slate-900 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded text-[11px] uppercase tracking-wide">Contrato</span>`;
       }
       return `<span class="font-medium text-slate-700 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded text-[11px]">${f}</span>`;
+    }
+
+    function renderizarBadgeFrequenciaMobile(freq) {
+      const f = (freq || "").trim();
+      if (!f) return "";
+      if (f === "Emergência") {
+        return `<span class="inline-flex items-center gap-1 font-black text-red-300 bg-red-600/30 border border-red-400/70 px-2.5 py-0.5 rounded-md text-[11px] uppercase tracking-wide"><i class="ph ph-warning-circle text-xs"></i> Emergência</span>`;
+      }
+      if (f === "Contrato") {
+        return `<span class="inline-flex items-center gap-1 font-extrabold text-cyan-200 bg-cyan-500/20 border border-cyan-400/50 px-2.5 py-0.5 rounded-md text-[11px] uppercase tracking-wide"><i class="ph ph-file-text text-xs"></i> Contrato</span>`;
+      }
+      return `<span class="inline-flex items-center font-semibold text-slate-200 bg-slate-800/90 border border-slate-600/70 px-2.5 py-0.5 rounded-md text-[11px]">${f}</span>`;
+    }
+
+    function obterEstiloStatusMobile(statusRaw) {
+      const st = (statusRaw || "Agendado").trim();
+      const mapa = {
+        "Disponível": {
+          badge: "bg-emerald-500/20 text-emerald-300 border-emerald-400/50",
+          select: "bg-emerald-950/70 text-emerald-200 border-emerald-500/50",
+          dot: "bg-emerald-400"
+        },
+        "Agendado": {
+          badge: "bg-sky-500/20 text-sky-300 border-sky-400/50",
+          select: "bg-slate-900 text-sky-200 border-sky-500/40",
+          dot: "bg-sky-400"
+        },
+        "Em deslocamento": {
+          badge: "bg-amber-500/20 text-amber-300 border-amber-400/50",
+          select: "bg-amber-950/60 text-amber-200 border-amber-500/50",
+          dot: "bg-amber-400"
+        },
+        "Em Atendimento": {
+          badge: "bg-blue-500/20 text-blue-300 border-blue-400/50",
+          select: "bg-blue-950/70 text-blue-200 border-blue-500/50",
+          dot: "bg-blue-400"
+        },
+        "No Local": {
+          badge: "bg-blue-500/25 text-blue-200 border-blue-400/60",
+          select: "bg-blue-950/70 text-blue-200 border-blue-500/50",
+          dot: "bg-blue-400"
+        },
+        "Manutenção": {
+          badge: "bg-orange-500/20 text-orange-300 border-orange-400/50",
+          select: "bg-orange-950/70 text-orange-200 border-orange-500/50",
+          dot: "bg-orange-400"
+        },
+        "Em Manutenção": {
+          badge: "bg-orange-500/20 text-orange-300 border-orange-400/50",
+          select: "bg-orange-950/70 text-orange-200 border-orange-500/50",
+          dot: "bg-orange-400"
+        },
+        "Finalizado": {
+          badge: "bg-emerald-500/25 text-emerald-300 border-emerald-400/60",
+          select: "bg-emerald-950/70 text-emerald-200 border-emerald-500/50",
+          dot: "bg-emerald-400"
+        },
+        "Concluído": {
+          badge: "bg-emerald-500/25 text-emerald-300 border-emerald-400/60",
+          select: "bg-emerald-950/70 text-emerald-200 border-emerald-500/50",
+          dot: "bg-emerald-400"
+        },
+        "Cancelado": {
+          badge: "bg-red-600/35 text-red-200 border-red-400/80 font-black",
+          select: "bg-red-950/80 text-red-200 border-red-500/70 font-bold",
+          dot: "bg-red-400"
+        }
+      };
+      return mapa[st] || mapa["Agendado"];
+    }
+
+    function renderizarCardMobile(s, mostrarData = false) {
+      const vInfo = baseVeiculos.find(v => v.placa === s.veiculo) || { tipo: "Resíduo" };
+      const isAgua = vInfo.tipo === "Água Potável";
+      const tipoBadgeClass = isAgua
+        ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/40"
+        : "bg-amber-500/20 text-amber-300 border border-amber-400/40";
+      const statusAtual = (s.status || "Agendado").trim();
+      const isCancelado = statusAtual === "Cancelado";
+      const stStyle = obterEstiloStatusMobile(statusAtual);
+      const badgeFreq = renderizarBadgeFrequenciaMobile(s.frequencia);
+      const obsTexto = (s.obs || "").trim();
+
+      return `
+        <article class="mobile-card-glass ${isCancelado ? "mobile-card-cancelado" : ""} rounded-2xl p-3.5 space-y-3 text-slate-100">
+          <!-- TOPO: VEÍCULO, HORÁRIO/DATA, STATUS E FREQUÊNCIA -->
+          <div class="flex flex-col gap-2 pb-2.5 border-b ${isCancelado ? "border-red-500/30" : "border-slate-800"}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span class="inline-flex items-center gap-1.5 font-black text-base tracking-wide ${isCancelado ? "text-red-200 line-through opacity-85" : "text-white"}">
+                  <i class="ph ph-truck ${isCancelado ? "text-red-400" : "text-cyan-400"} text-lg"></i>
+                  ${s.veiculo || "Sem placa"}
+                </span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${tipoBadgeClass}">
+                  ${isAgua ? "Água Potável" : "Resíduo"}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                ${mostrarData ? `<span class="text-[11px] font-bold text-slate-200 bg-slate-800/90 border border-slate-700 px-2 py-0.5 rounded-md">${formatarDataBR(s.data)}</span>` : ""}
+                <span class="text-xs font-black ${isCancelado ? "bg-red-500/25 text-red-200 border-red-400/50" : "bg-blue-500/20 text-cyan-300 border-cyan-400/40"} border px-2 py-0.5 rounded-md">
+                  ${s.hora || "--:--"}h
+                </span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${stStyle.badge}">
+                <span class="w-1.5 h-1.5 rounded-full ${stStyle.dot}"></span>
+                ${statusAtual}
+              </span>
+              ${badgeFreq}
+            </div>
+          </div>
+
+          <!-- CORPO: CLIENTE, EQUIPE, SERVIÇO, VALOR E OBS -->
+          <div class="space-y-2.5">
+            <div>
+              <span class="block text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-0.5">Cliente / Local</span>
+              <p class="text-[15px] font-bold leading-snug break-words ${isCancelado ? "text-red-200 line-through opacity-85" : "text-white"}">
+                ${s.cliente || "Não informado"}
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-slate-900/75 border border-slate-800/90 rounded-xl p-2.5 min-w-0">
+                <span class="flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold text-cyan-400 mb-0.5">
+                  <i class="ph ph-steering-wheel text-xs"></i> Motorista
+                </span>
+                <p class="text-xs font-bold break-words ${isCancelado ? "text-red-200 line-through opacity-85" : "text-slate-100"}">
+                  ${s.motorista || "Não informado"}
+                </p>
+              </div>
+
+              <div class="bg-slate-900/75 border border-slate-800/90 rounded-xl p-2.5 min-w-0">
+                <span class="flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold text-emerald-400 mb-0.5">
+                  <i class="ph ph-user text-xs"></i> Ajudante
+                </span>
+                <p class="text-xs font-semibold break-words ${s.ajudante ? (isCancelado ? "text-red-200 line-through opacity-85" : "text-slate-200") : "text-slate-500 italic"}">
+                  ${s.ajudante || "Nenhum"}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 bg-slate-900/50 border border-slate-800/80 rounded-xl px-2.5 py-2">
+              <div class="min-w-0">
+                <span class="block text-[10px] uppercase tracking-wider font-bold text-slate-400">Serviço</span>
+                <span class="text-xs font-semibold text-slate-200 break-words">${s.tipoServico || "-"}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="block text-[10px] uppercase tracking-wider font-bold text-slate-400">Valor</span>
+                <span class="text-sm font-extrabold ${isCancelado ? "text-red-300 line-through" : "text-emerald-400"}">
+                  ${formatarMoedaTabela(s.valor)}
+                </span>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/80 border ${isCancelado ? "border-red-500/35" : "border-slate-700/70"} rounded-xl p-2.5">
+              <span class="flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold text-amber-400 mb-1">
+                <i class="ph ph-note text-xs"></i> Observações (OBS)
+              </span>
+              <p class="text-xs leading-relaxed whitespace-normal break-words ${obsTexto || isCancelado ? "text-slate-200" : "text-slate-500 italic"}">
+                ${isCancelado ? '<strong class="text-red-400">[CANCELADO]</strong> ' : ""}${obsTexto || "Sem observações registradas."}
+              </p>
+            </div>
+          </div>
+
+          <!-- RODAPÉ DE AÇÕES: ÁREA DE TOQUE >= 44px -->
+          <div class="pt-2 border-t ${isCancelado ? "border-red-500/30" : "border-slate-800"} space-y-2 no-print">
+            <div>
+              <label class="sr-only">Alterar status do agendamento</label>
+              <select onchange="atualizarStatusServico('${s.id}', this.value)" class="mobile-touch-target w-full min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer ${stStyle.select}">
+                <option value="Agendado" class="bg-slate-900 text-slate-100" ${statusAtual === "Agendado" ? "selected" : ""}>⏳ Status: Agendado</option>
+                <option value="Em deslocamento" class="bg-slate-900 text-slate-100" ${statusAtual === "Em deslocamento" ? "selected" : ""}>🚚 Status: Em deslocamento</option>
+                <option value="No Local" class="bg-slate-900 text-slate-100" ${statusAtual === "No Local" ? "selected" : ""}>📍 Status: No Local</option>
+                <option value="Finalizado" class="bg-slate-900 text-slate-100" ${statusAtual === "Finalizado" ? "selected" : ""}>✅ Status: Finalizado</option>
+                <option value="Cancelado" class="bg-slate-900 text-slate-100" ${statusAtual === "Cancelado" ? "selected" : ""}>❌ Status: Cancelado</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="editarServico('${s.id}')" class="mobile-touch-target min-h-[44px] w-full bg-blue-600/25 hover:bg-blue-600/40 active:bg-blue-600/50 text-blue-200 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <i class="ph ph-pencil-simple text-base"></i> Editar
+              </button>
+              <button type="button" onclick="excluirServico('${s.id}')" class="mobile-touch-target min-h-[44px] w-full bg-rose-600/20 hover:bg-rose-600/35 active:bg-rose-600/45 text-rose-300 border border-rose-500/40 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <i class="ph ph-trash text-base"></i> Excluir
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
     }
 
     function recuperarCacheLocal() {
@@ -843,6 +1306,7 @@
       servicos.sort((a,b) => (a.hora || "").localeCompare(b.hora || ""));
 
       const tbody = document.getElementById("corpoTabelaDia");
+      const cardsMobile = document.getElementById("cardsDiaMobile");
       const msgVazio = document.getElementById("msgVazioLista");
       const badgeResumo = document.getElementById("resumoAtendimentosBadge");
 
@@ -853,11 +1317,19 @@
 
       if (servicos.length === 0) {
         tbody.innerHTML = "";
+        if (cardsMobile) {
+          cardsMobile.innerHTML = "";
+          cardsMobile.style.display = "none";
+        }
         msgVazio.classList.remove("hidden");
         return;
       }
 
       msgVazio.classList.add("hidden");
+      if (cardsMobile) {
+        cardsMobile.style.display = "";
+        cardsMobile.innerHTML = servicos.map(s => renderizarCardMobile(s, false)).join("");
+      }
 
       tbody.innerHTML = servicos.map(s => {
         const vInfo = baseVeiculos.find(v => v.placa === s.veiculo) || { tipo: "Resíduo" };
@@ -927,6 +1399,7 @@
 
     function renderizarHistoricoGeral() {
       const tbody = document.getElementById("corpoTabelaHistorico");
+      const cardsHistorico = document.getElementById("cardsHistoricoMobile");
       if (!tbody) return;
 
       const filtroMes = document.getElementById("filtroMes")?.value || "todos";
@@ -970,7 +1443,20 @@
 
       if (filtrados.length === 0) {
         tbody.innerHTML = `<tr><td colspan="11" class="text-center py-6 text-slate-400">Nenhum registro encontrado com os filtros aplicados.</td></tr>`;
+        if (cardsHistorico) {
+          cardsHistorico.innerHTML = `
+            <div class="text-center py-8 px-4 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-200">
+              <i class="ph ph-funnel-x text-2xl text-cyan-400 mb-1.5 inline-block"></i>
+              <p class="text-xs font-semibold text-slate-100">Nenhum registro encontrado com os filtros aplicados.</p>
+              <p class="text-[11px] text-slate-400 mt-1">Tente ajustar ou limpar os filtros acima.</p>
+            </div>
+          `;
+        }
         return;
+      }
+
+      if (cardsHistorico) {
+        cardsHistorico.innerHTML = filtrados.map(s => renderizarCardMobile(s, true)).join("");
       }
 
       tbody.innerHTML = filtrados.map(s => {
@@ -1150,6 +1636,40 @@
       renderizarTudo();
 
       await enviarParaSheets({ action: "excluir", linha: linha, chaveOriginal: chave });
+    }
+
+    // --- CONTROLE DE INSTALAÇÃO PWA (beforeinstallprompt) ---
+    let deferredInstallPrompt = null;
+
+    function atualizarVisibilidadeBotaoInstalar(visivel) {
+      const btn = document.getElementById("btnInstalarApp");
+      if (!btn) return;
+      if (visivel) {
+        btn.classList.remove("hidden");
+        btn.classList.add("flex");
+      } else {
+        btn.classList.add("hidden");
+        btn.classList.remove("flex");
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      atualizarVisibilidadeBotaoInstalar(true);
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      atualizarVisibilidadeBotaoInstalar(false);
+    });
+
+    async function instalarAppPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      atualizarVisibilidadeBotaoInstalar(false);
     }
   </script>
 </body>

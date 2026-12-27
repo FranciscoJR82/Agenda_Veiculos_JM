@@ -1,0 +1,62 @@
+{
+  "name": "JM Ambiental - Gestão de Frota",
+  "short_name": "JM Frota",
+  "description": "Sistema operacional de gestão de frota, agenda de veículos e painel financeiro da JM Ambiental.",
+  "id": "/Agenda_Veiculos_JM/",
+  "start_url": "/Agenda_Veiculos_JM/",
+  "scope": "/Agenda_Veiculos_JM/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "pt-BR",
+  "theme_color": "#0f172a",
+  "background_color": "#070b14",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/Agenda_Veiculos_JM/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Agenda_Veiculos_JM/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Agenda_Veiculos_JM/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Agenda de Frota",
+      "short_name": "Agenda",
+      "description": "Abrir cronograma diário e status da frota",
+      "url": "/Agenda_Veiculos_JM/index.html",
+      "icons": [
+        {
+          "src": "/Agenda_Veiculos_JM/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Painel Financeiro",
+      "short_name": "Financeiro",
+      "description": "Abrir dashboard de faturamento e metas",
+      "url": "/Agenda_Veiculos_JM/financeiro.html",
+      "icons": [
+        {
+          "src": "/Agenda_Veiculos_JM/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
