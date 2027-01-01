@@ -61,6 +61,9 @@
 
 /* Em smartphones e telas menores: acompanha a rolagem da página */
 @media (max-width: 768px) {
+  html, body {
+    overflow-x: hidden;
+  }
   .painel-fixo-total {
     position: static;
     box-shadow: none;
@@ -333,6 +336,32 @@
 
       </section>
 
+      <!-- RECEITA E SERVIÇOS POR CIDADE -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="ph ph-map-pin-area text-cyan-400 text-base shrink-0"></i>
+              <span>Receita e Serviços por Cidade</span>
+            </h3>
+            <p class="text-xs text-slate-400">Ranking de faturamento realizado e atendimentos concluídos por município</p>
+          </div>
+          <span id="badgeResumoCidades" class="text-[11px] font-mono-num font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 shrink-0">
+            0 cidades
+          </span>
+        </div>
+
+        <div id="listaReceitaCidades" class="space-y-3.5 text-xs"></div>
+
+        <div id="rodapeTotalCidades" class="hidden pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Total Consolidado (Cidades)</span>
+          <div class="flex flex-wrap items-center gap-2 font-mono-num">
+            <span id="totalQtdCidades" class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700/80 text-slate-300 font-semibold">0 serviços</span>
+            <span id="totalReceitaCidades" class="text-sm font-extrabold text-emerald-400">R$ 0,00</span>
+          </div>
+        </div>
+      </section>
+
       <!-- RANKINGS EXECUTIVOS: TOP 5 -->
       <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
@@ -455,6 +484,148 @@
       return partes[0].trim();
     }
 
+    const MAPA_CIDADES_PADRAO = {
+      "BAL CAMBORIU": "Balneário Camboriú",
+      "BALN CAMBORIU": "Balneário Camboriú",
+      "BALNEARIO CAMBORIU": "Balneário Camboriú",
+      "BAL CAMBORIU SC": "Balneário Camboriú",
+      "BALNEARIO CAMBORIU SC": "Balneário Camboriú",
+      "BAL CAMBRORIU": "Balneário Camboriú",
+      "BAL CAMBOIU": "Balneário Camboriú",
+      "BALNEARIO CAMBORIPU": "Balneário Camboriú",
+      "R2 BAL CAMBORIU": "Balneário Camboriú",
+      "BC": "Balneário Camboriú",
+      "ESTALEIRINHO": "Balneário Camboriú",
+      "BARRA": "Balneário Camboriú",
+      "CAMBORIU": "Camboriú",
+      "CAMBOIU": "Camboriú",
+      "ATERRO CAMBORIU": "Camboriú",
+      "ATERRO CAMBORU": "Camboriú",
+      "VARZEA DO RANCHINHO": "Camboriú",
+      "ITAJAI": "Itajaí",
+      "PRAIA BRAVA": "Itajaí",
+      "CANHANDUBA": "Itajaí",
+      "CABECUDAS": "Itajaí",
+      "ITAPEMA": "Itapema",
+      "NAVEGANTES": "Navegantes",
+      "BRUSQUE": "Brusque",
+      "BALNEARIO PICARRAS": "Balneário Piçarras",
+      "BAL PICARRAS": "Balneário Piçarras",
+      "PICARRAS": "Balneário Piçarras",
+      "FLORIANOPOLIS": "Florianópolis",
+      "SAO JOSE": "São José",
+      "PALHOCA": "Palhoça",
+      "BIGUACU": "Biguaçu",
+      "ITAPOA": "Itapoá",
+      "BOTUVERA": "Botuverá",
+      "SAO JOAO BATISTA": "São João Batista",
+      "SAO FRANCISCO DO SUL": "São Francisco do Sul",
+      "JARAGUA DO SUL": "Jaraguá do Sul",
+      "GOVERNADOR CELSO RAMOS": "Governador Celso Ramos",
+      "GOV CELSO RAMOS": "Governador Celso Ramos",
+      "PORTO BELO": "Porto Belo",
+      "PORTOBELO": "Porto Belo",
+      "BOMBINHAS": "Bombinhas",
+      "BOMBAS": "Bombinhas",
+      "TIJUCAS": "Tijucas",
+      "PENHA": "Penha",
+      "BARRA VELHA": "Barra Velha",
+      "BLUMENAU": "Blumenau",
+      "GASPAR": "Gaspar",
+      "ILHOTA": "Ilhota",
+      "LUIZ ALVES": "Luiz Alves",
+      "GUABIRUBA": "Guabiruba",
+      "JOINVILLE": "Joinville",
+      "ARAQUARI": "Araquari"
+    };
+
+    const PREPOSICOES_CIDADE = new Set(["da", "das", "de", "do", "dos", "e"]);
+
+    function normalizarChaveCidade(texto) {
+      return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .replace(/[().,;:/\-_]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function formatarTitleCaseCidade(texto) {
+      const limpo = String(texto || "").replace(/\s+/g, " ").trim();
+      if (!limpo) return "Não informada";
+
+      return limpo
+        .toLocaleLowerCase("pt-BR")
+        .split(" ")
+        .map((palavra, idx) => {
+          if (!palavra) return "";
+          if (idx > 0 && PREPOSICOES_CIDADE.has(palavra)) return palavra;
+          return palavra.charAt(0).toLocaleUpperCase("pt-BR") + palavra.slice(1);
+        })
+        .join(" ");
+    }
+
+    function extrairCidade(nomeCompleto) {
+      const raw = String(nomeCompleto || "");
+      const idxSeparador = raw.indexOf("||");
+      if (idxSeparador === -1) {
+        return { chave: "__NAO_INFORMADA__", nome: "Não informada" };
+      }
+
+      let trechoCidade = raw
+        .slice(idxSeparador + 2)
+        .replace(/\|\|/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!trechoCidade) {
+        return { chave: "__NAO_INFORMADA__", nome: "Não informada" };
+      }
+
+      // Remove parênteses externos ex.: "(BAL CAMBORIÚ)" -> "BAL CAMBORIÚ"
+      if (trechoCidade.startsWith("(") && trechoCidade.endsWith(")")) {
+        trechoCidade = trechoCidade.slice(1, -1).trim();
+      }
+      // Remove complementos entre parênteses ex.: "BAL CAMBORIU (PRAÇA DAS BANDEIRAS)" -> "BAL CAMBORIU"
+      const semParenteses = trechoCidade.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+      if (semParenteses) trechoCidade = semParenteses;
+
+      const chave = normalizarChaveCidade(trechoCidade);
+      if (!chave) {
+        return { chave: "__NAO_INFORMADA__", nome: "Não informada" };
+      }
+
+      if (MAPA_CIDADES_PADRAO[chave]) {
+        const nomePadrao = MAPA_CIDADES_PADRAO[chave];
+        return {
+          chave: normalizarChaveCidade(nomePadrao),
+          nome: nomePadrao
+        };
+      }
+
+      // Regras de padrões compostos (prefixos/bairros/logradouros vinculados ao município)
+      if (/\b(BALN?|BALNEARIO)\s+CAMB(ORIU|RORIU|OIU|ORIPU)\b/.test(chave) || chave.includes("RUA 3700")) {
+        return { chave: "BALNEARIO CAMBORIU", nome: "Balneário Camboriú" };
+      }
+      if (/^ITAJAI\b/.test(chave)) {
+        return { chave: "ITAJAI", nome: "Itajaí" };
+      }
+      if (/^(ATERRO\s+)?CAMB(ORIU|ORU|OIU)\b/.test(chave) || /^TABULEIRO\b/.test(chave)) {
+        return { chave: "CAMBORIU", nome: "Camboriú" };
+      }
+
+      return {
+        chave,
+        nome: formatarTitleCaseCidade(trechoCidade)
+      };
+    }
+
+    function isStatusFinalizado(statusRaw) {
+      const st = String(statusRaw || "").trim().toLowerCase();
+      return st === "finalizado" || st === "concluído" || st === "concluido";
+    }
+
     function identificarTipoServicoPorVeiculo(placa) {
       const v = baseVeiculos.find(item => item.placa === placa);
       if (v && v.tipo) {
@@ -553,6 +724,7 @@
       const porVeiculo = {};
       const porMotorista = {};
       const porCliente = {};
+      const porCidade = {};
 
       filtrados.forEach(s => {
         const val = normalizarParaMoedaBR(s.valor);
@@ -562,7 +734,7 @@
         if (status === "Cancelado") {
           faturadoCancelado += val;
           qtdCancelado++;
-        } else if (status === "Finalizado") {
+        } else if (isStatusFinalizado(status)) {
           faturadoRealizado += val;
           qtdFinalizados++;
 
@@ -578,6 +750,15 @@
           if (s.motorista) porMotorista[s.motorista] = (porMotorista[s.motorista] || 0) + val;
           const clienteLimpo = extrairNomeCliente(s.cliente);
           porCliente[clienteLimpo] = (porCliente[clienteLimpo] || 0) + val;
+
+          const cidadeInfo = extrairCidade(s.cliente);
+          if (!porCidade[cidadeInfo.chave]) {
+            porCidade[cidadeInfo.chave] = { nome: cidadeInfo.nome, receita: 0, qtd: 0 };
+          } else if (/[À-ÿ]/.test(cidadeInfo.nome) && !/[À-ÿ]/.test(porCidade[cidadeInfo.chave].nome)) {
+            porCidade[cidadeInfo.chave].nome = cidadeInfo.nome;
+          }
+          porCidade[cidadeInfo.chave].receita += val;
+          porCidade[cidadeInfo.chave].qtd += 1;
         } else {
           faturadoAberto += val;
           qtdAberto++;
@@ -622,12 +803,98 @@
       document.getElementById("valorCategoriaResiduo").innerText = formatarMoedaBR(faturadoResiduo);
       document.getElementById("valorCategoriaAgua").innerText = formatarMoedaBR(faturadoAgua);
 
+      renderizarReceitaPorCidade(porCidade, faturadoRealizado, qtdFinalizados);
+
       renderizarRanking("listaTopVeiculos", porVeiculo, faturadoRealizado, "bg-cyan-500");
       renderizarRanking("listaTopMotoristas", porMotorista, faturadoRealizado, "bg-emerald-500");
       renderizarRanking("listaTopClientes", porCliente, faturadoRealizado, "bg-purple-500");
 
       atualizarGraficoCategoria(faturadoResiduo, faturadoAgua);
       atualizarGraficoEvolucao();
+    }
+
+    function renderizarReceitaPorCidade(porCidade, totalFaturado, totalServicos) {
+      const container = document.getElementById("listaReceitaCidades");
+      const badgeResumo = document.getElementById("badgeResumoCidades");
+      const rodape = document.getElementById("rodapeTotalCidades");
+      const totalQtdEl = document.getElementById("totalQtdCidades");
+      const totalRecEl = document.getElementById("totalReceitaCidades");
+      if (!container) return;
+
+      const cidades = Object.values(porCidade).sort((a, b) => {
+        if (b.receita !== a.receita) return b.receita - a.receita;
+        if (b.qtd !== a.qtd) return b.qtd - a.qtd;
+        return a.nome.localeCompare(b.nome, "pt-BR");
+      });
+
+      if (cidades.length === 0) {
+        if (badgeResumo) badgeResumo.innerText = "0 cidades";
+        if (rodape) rodape.classList.add("hidden");
+        container.innerHTML = `<p class="text-slate-400 text-center py-6">Nenhum serviço finalizado encontrado para o período selecionado.</p>`;
+        return;
+      }
+
+      const somaReceita = cidades.reduce((acc, c) => acc + c.receita, 0);
+      const somaQtd = cidades.reduce((acc, c) => acc + c.qtd, 0);
+
+      if (badgeResumo) {
+        const labelCidades = cidades.length === 1 ? "1 cidade" : `${cidades.length} cidades`;
+        const labelServ = somaQtd === 1 ? "1 serviço" : `${somaQtd} serviços`;
+        badgeResumo.innerText = `${labelCidades} • ${labelServ}`;
+      }
+
+      if (rodape && totalQtdEl && totalRecEl) {
+        totalQtdEl.innerText = somaQtd === 1 ? "1 serviço" : `${somaQtd} serviços`;
+        totalRecEl.innerText = formatarMoedaBR(somaReceita);
+        rodape.classList.remove("hidden");
+      }
+
+      container.innerHTML = cidades.map((cidade, index) => {
+        const pctNum = totalFaturado > 0 ? (cidade.receita / totalFaturado) * 100 : 0;
+        const pctTexto = pctNum.toFixed(1) + "%";
+        const larguraBarra = cidade.receita > 0 ? Math.max(pctNum, 1.5) : 0;
+        const qtdLabel = cidade.qtd === 1 ? "1 serviço" : `${cidade.qtd} serviços`;
+        const isNaoInformada = cidade.nome === "Não informada";
+
+        const rankBadgeClass = index === 0
+          ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/40"
+          : index === 1
+            ? "bg-blue-500/20 text-blue-300 border-blue-400/40"
+            : index === 2
+              ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+              : "bg-slate-800/90 text-slate-400 border-slate-700/80";
+
+        const corBarra = isNaoInformada
+          ? "bg-gradient-to-r from-amber-500 to-orange-400"
+          : "bg-gradient-to-r from-cyan-500 via-sky-400 to-emerald-400";
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-900/55 border border-slate-800/90 hover:border-cyan-500/30 transition space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-md border ${rankBadgeClass} shrink-0">
+                  #${index + 1}
+                </span>
+                <span class="font-bold text-sm ${isNaoInformada ? "text-amber-300 italic" : "text-white"} break-words">
+                  ${cidade.nome}
+                </span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/80 whitespace-nowrap">
+                  ${qtdLabel}
+                </span>
+              </div>
+
+              <div class="flex items-baseline gap-2.5 ml-auto font-mono-num shrink-0">
+                <span class="text-sm font-extrabold text-white whitespace-nowrap">${formatarMoedaBR(cidade.receita)}</span>
+                <span class="text-xs font-bold ${isNaoInformada ? "text-amber-400" : "text-cyan-400"} min-w-[44px] text-right">${pctTexto}</span>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-950/90 border border-slate-800/80 rounded-full h-2 overflow-hidden">
+              <div class="${corBarra} h-full rounded-full transition-all duration-700" style="width: ${Math.min(larguraBarra, 100)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderizarRanking(elementId, dicionario, totalFaturado, corBarra) {
@@ -736,7 +1003,7 @@
         valores = new Array(12).fill(0);
 
         agendamentos.forEach(s => {
-          if (!s.data || (s.status || "").trim() !== "Finalizado") return;
+          if (!s.data || !isStatusFinalizado(s.status)) return;
           const partes = String(s.data).split("-");
           const ano = partes[0];
           const mesIdx = parseInt(partes[1], 10) - 1;
@@ -751,7 +1018,7 @@
         valores = new Array(5).fill(0);
 
         agendamentos.forEach(s => {
-          if (!s.data || (s.status || "").trim() !== "Finalizado") return;
+          if (!s.data || !isStatusFinalizado(s.status)) return;
           const partes = String(s.data).split("-");
           const ano = partes[0];
           const mes = partes[1];
